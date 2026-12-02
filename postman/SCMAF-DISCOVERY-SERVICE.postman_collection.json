@@ -1,0 +1,69 @@
+{
+  "info": {
+    "name": "SCMAF - discovery-service",
+    "description": "Eureka no ar e servicos registrados. Precisa da porta 8761 publicada (no compose: ports e rede publica).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Eureka",
+      "description": "Health e servicos registrados.",
+      "item": [
+        {
+          "name": "Eureka - health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{eureka}}/actuator/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"UP\", () => pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eureka - servicos registrados",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{eureka}}/eureka/apps"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const apps = (pm.response.json().applications.application || []).map(a => a.name);",
+                  "console.log(\"Registrados no Eureka:\", apps);",
+                  "[\"GATEWAY-SERVICE\", \"AUTH-SERVICE\"].forEach(n =>",
+                  "  pm.test(n + \" registrado\", () => pm.expect(apps).to.include(n)));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "eureka",
+      "value": "http://localhost:8761"
+    }
+  ]
+}
